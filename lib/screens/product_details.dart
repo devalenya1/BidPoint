@@ -2811,12 +2811,13 @@ class _ProductDetailsState extends State<ProductDetails>
       _showLoginRequired();
       return;
     }
-    if (_product == null) return;
+    final productId = _product?.id;
+    if (productId == null) return;
 
     final loc = AppLocalizations.of(context);
     try {
       final response =
-          await _productRepository.notifyMeForAuction(_product!.id);
+          await _productRepository.notifyMeForAuction(productId);
       if (response['success'] == true) {
         ToastComponent.showSuccess(
           response['message'] ??
