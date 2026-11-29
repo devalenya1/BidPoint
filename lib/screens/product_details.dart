@@ -2846,6 +2846,45 @@ class _ProductDetailsState extends State<ProductDetails>
     final sliderEnabled = isLive;
     final customEnabled = isLive;
 
+    // The winner gets a direct pay action instead of the disabled "Ended" dock.
+    if (_auctionStatus == 'ended' && _isLoggedInWinner()) {
+      return SafeArea(
+        top: false,
+        child: Container(
+          padding: EdgeInsets.fromLTRB(9.w, 9.h, 9.w, 9.h),
+          decoration: const BoxDecoration(
+            color: Color(0xEDFFFFFF),
+            border: Border(top: BorderSide(color: Color(0xFFDCEAF5))),
+            boxShadow: [
+              BoxShadow(
+                  color: Color(0x1715365A),
+                  blurRadius: 35,
+                  offset: Offset(0, -12)),
+            ],
+          ),
+          child: SizedBox(
+            height: 56.h,
+            child: ElevatedButton(
+              onPressed: () => _openWinnerPayAction(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: MyTheme.accent_color,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(17.r)),
+              ),
+              child: Text(
+                _payLink.isNotEmpty ? loc.pay_receive : loc.purchases_ucf,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final inactiveText = _auctionStatus == 'upcoming'
         ? loc.notify_me_when_starts_ucf
         : loc.ended_ucf;
@@ -3576,6 +3615,35 @@ class _ProductDetailsState extends State<ProductDetails>
   // ============================================================
   // WINNER
   // ============================================================
+  bool _isLoggedInWinner() {
+    if (!is_logged_in.$) return false;
+    final uid = _userInfo?.id;
+    if (uid == null) return false;
+    if (_winnerData != null && _winnerData!.userId == uid) return true;
+    return _myStatus == true;
+  }
+
+  void _openWinnerPayAction(BuildContext ctx) {
+    if (_payLink.isNotEmpty) {
+      Navigator.push(
+        ctx,
+        MaterialPageRoute(
+          builder: (_) => CommonWebviewScreen(
+            url: _payLink,
+            page_name: AppLocalizations.of(ctx)!.pay_for,
+          ),
+        ),
+      );
+    } else {
+      Navigator.push(
+        ctx,
+        MaterialPageRoute(
+          builder: (_) => const ActivityPage(initialTabIndex: 1),
+        ),
+      );
+    }
+  }
+
   void _showWinnerModalDialog() {
     if (_winnerData == null) return;
 
@@ -3643,49 +3711,33 @@ class _ProductDetailsState extends State<ProductDetails>
                 AppLocalizations.of(context)!.congratulations_to_winner,
                 style: TextStyle(fontSize: 11.5.sp, color: Colors.white70),
               ),
-              SizedBox(height: 16.h),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  setState(() => _winnerModalShown = true);
-                  if (_payLink.isNotEmpty) {
-                    Navigator.push(
-                      ctx,
-                      MaterialPageRoute(
-                        builder: (_) => CommonWebviewScreen(
-                          url: _payLink,
-                          page_name: AppLocalizations.of(ctx)!.pay_for,
-                        ),
-                      ),
-                    );
-                  } else {
-                    Navigator.push(
-                      ctx,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            const ActivityPage(initialTabIndex: 1),
-                      ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30.r)),
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+              if (_isLoggedInWinner()) ...[
+                SizedBox(height: 16.h),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    setState(() => _winnerModalShown = true);
+                    _openWinnerPayAction(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.amber,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30.r)),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: 24.w, vertical: 12.h),
+                  ),
+                  child: Text(
+                    _payLink.isNotEmpty
+                        ? AppLocalizations.of(ctx)!.pay_receive
+                        : AppLocalizations.of(ctx)!.purchases_ucf,
+                    style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: MyTheme.accent_color),
+                  ),
                 ),
-                child: Text(
-                  _payLink.isNotEmpty
-                      ? AppLocalizations.of(ctx)!.pay_receive
-                      : AppLocalizations.of(ctx)!.purchases_ucf,
-                  style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: MyTheme.accent_color),
-                ),
-              ),
-              SizedBox(height: 8.h),
+                SizedBox(height: 8.h),
+              ],
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
