@@ -14,6 +14,7 @@ import 'package:active_ecommerce_flutter/my_theme.dart';
 import 'package:active_ecommerce_flutter/repositories/chat_repository.dart';
 import 'package:active_ecommerce_flutter/repositories/product_repository.dart';
 import 'package:active_ecommerce_flutter/repositories/profile_repository.dart';
+import 'package:active_ecommerce_flutter/screens/activity_page.dart';
 import 'package:active_ecommerce_flutter/screens/chat.dart';
 import 'package:active_ecommerce_flutter/screens/login.dart';
 import 'package:active_ecommerce_flutter/services/pusher_service.dart';
@@ -113,6 +114,7 @@ class _ProductDetailsState extends State<ProductDetails>
   // Buy Now
   int _buyNow = 0;
   String _buyNowLink = '';
+  String _payLink = '';
 
   // Winner
   Winner? _winnerData;
@@ -312,10 +314,9 @@ class _ProductDetailsState extends State<ProductDetails>
         _myStatus = _product!.myStatus;
         _userHasBid = _product!.userHasBid ?? false;
         _buyNow = _product!.buyNow ?? 0;
-        _buyNowLink = (_product!.buyNowLink?.isNotEmpty == true
-                ? _product!.buyNowLink
-                : _product!.payLink) ??
-            '';
+        // Buy Now is only for live auctions and uses its own link.
+        _buyNowLink = _product!.buyNowLink ?? '';
+        _payLink = _product!.payLink ?? '';
         _minNextBidNow = _currentHighestBid + 0.01;
 
         _determineAuctionStatus();
@@ -653,10 +654,9 @@ class _ProductDetailsState extends State<ProductDetails>
         _pointPerBidCustom = response.pointPerBidCustom!;
       }
       if (response.buyNow != null) _buyNow = response.buyNow!;
-      if (response.buyNowLink?.isNotEmpty == true) {
-        _buyNowLink = response.buyNowLink!;
-      } else if (_buyNowLink.isEmpty && response.payLink?.isNotEmpty == true) {
-        _buyNowLink = response.payLink!;
+      _buyNowLink = response.buyNowLink ?? '';
+      if (response.payLink?.isNotEmpty == true) {
+        _payLink = response.payLink!;
       }
 
       _minNextBidNow = _currentHighestBid + 0.01;
@@ -1504,7 +1504,7 @@ class _ProductDetailsState extends State<ProductDetails>
               SliverToBoxAdapter(child: _buildPhotoRail()),
               SliverToBoxAdapter(child: _buildSummary()),
               SliverToBoxAdapter(child: _buildHowItWorks()),
-              if (_buyNow == 1 && _auctionStatus != "ended")
+              if (_buyNow == 1 && _auctionStatus == "live")
                 SliverToBoxAdapter(child: _buildBuyNowCard()),
               SliverToBoxAdapter(child: SizedBox(height: 110.h)),
             ],
@@ -1775,6 +1775,10 @@ class _ProductDetailsState extends State<ProductDetails>
       label = AppLocalizations.of(context)!.status_ended_ucf;
       bg = const Color(0xB80B2038);
       border = const Color(0x3BFFFFFF);
+    } else if (_auctionStatus == "upcoming") {
+      label = AppLocalizations.of(context)!.status_upcoming_ucf;
+      bg = const Color(0xB80B2038);
+      border = const Color(0x3BFFFFFF);
     } else if (_userHasBid && _myStatus != null) {
       final winning = _myStatus == true;
       label = winning
@@ -1782,10 +1786,6 @@ class _ProductDetailsState extends State<ProductDetails>
           : AppLocalizations.of(context)!.status_outbid_ucf;
       bg = winning ? const Color(0xEB047E60) : const Color(0xEDAC2848);
       border = winning ? const Color(0xFF62F3C8) : const Color(0xFFFFB3C2);
-    } else if (_auctionStatus == "upcoming") {
-      label = AppLocalizations.of(context)!.status_upcoming_ucf;
-      bg = const Color(0xB80B2038);
-      border = const Color(0x3BFFFFFF);
     } else {
       label = AppLocalizations.of(context)!.status_live_ucf;
       bg = const Color(0xB80B2038);
@@ -1839,11 +1839,13 @@ class _ProductDetailsState extends State<ProductDetails>
             Share.share(_product?.link ?? AppConfig.RAW_BASE_URL);
           },
         ),
-        SizedBox(height: 10.h),
-        _actionCircle(
-          icon: Icons.play_arrow_rounded,
-          onTap: _openVideoModal,
-        ),
+        if (_product?.hasVideos == true) ...[
+          SizedBox(height: 10.h),
+          _actionCircle(
+            icon: Icons.play_arrow_rounded,
+            onTap: _openVideoModal,
+          ),
+        ],
         SizedBox(height: 10.h),
         _actionCircle(
           icon: Icons.history,
@@ -2211,7 +2213,7 @@ class _ProductDetailsState extends State<ProductDetails>
                   SizedBox(width: 4.w),
                   Text(
                     AppLocalizations.of(context)!.view_photos_ucf ??
-                        'View photos',
+                        AppLocalizations.of(context)!.view_photos,
                     style: TextStyle(
                         fontSize: 9.5.sp,
                         fontWeight: FontWeight.w800,
@@ -2802,6 +2804,40 @@ class _ProductDetailsState extends State<ProductDetails>
   }
 
   // ============================================================
+  // NOTIFY ME (UPCOMING AUCTIONS)
+  // ============================================================
+  Future<void> _notifyMe() async {
+    if (!is_logged_in.$) {
+      _showLoginRequired();
+      return;
+    }
+    if (_product == null) return;
+
+    final loc = AppLocalizations.of(context);
+    try {
+      final response =
+          await _productRepository.notifyMeForAuction(_product!.id);
+      if (response['success'] == true) {
+        ToastComponent.showSuccess(
+          response['message'] ??
+              (loc?.notify_me_success_ucf ??
+                  'You will be notified when this auction starts!'),
+        );
+      } else {
+        ToastComponent.showError(
+          response['message'] ??
+              (loc?.failed_to_set_notification_ucf ??
+                  'Failed to set notification'),
+        );
+      }
+    } catch (_) {
+      ToastComponent.showError(
+        loc?.error_setting_notification_ucf ?? 'Error setting notification',
+      );
+    }
+  }
+
+  // ============================================================
   // BID DOCK
   // ============================================================
   Widget _buildBidDock() {
@@ -2811,7 +2847,7 @@ class _ProductDetailsState extends State<ProductDetails>
     final customEnabled = isLive;
 
     final inactiveText = _auctionStatus == 'upcoming'
-        ? loc.starts_soon_ucf
+        ? loc.notify_me_when_starts_ucf
         : loc.ended_ucf;
     final sliderText = !isLive
         ? inactiveText
@@ -2847,6 +2883,9 @@ class _ProductDetailsState extends State<ProductDetails>
                           .toDouble();
 
                   return GestureDetector(
+                    onTap: (!isLive && _auctionStatus == 'upcoming')
+                        ? _notifyMe
+                        : null,
                     onHorizontalDragStart: sliderEnabled
                         ? (details) {
                             setState(() {
@@ -2896,7 +2935,7 @@ class _ProductDetailsState extends State<ProductDetails>
                           }
                         : null,
                     child: Opacity(
-                      opacity: sliderEnabled ? 1.0 : 0.5,
+                      opacity: (_auctionStatus == 'upcoming') ? 1.0 : (sliderEnabled ? 1.0 : 0.5),
                       child: Container(
                         height: 56.h,
                         decoration: BoxDecoration(
@@ -3049,7 +3088,7 @@ class _ProductDetailsState extends State<ProductDetails>
                 children: [
                   Expanded(
                     child: Text(
-                      'Auction information',
+                      AppLocalizations.of(ctx)!.auction_information,
                       style: TextStyle(
                           fontSize: 18.5.sp, fontWeight: FontWeight.w800),
                     ),
@@ -3061,7 +3100,7 @@ class _ProductDetailsState extends State<ProductDetails>
                 ],
               ),
               Text(
-                'Auction details, product description, and direct purchase.',
+                AppLocalizations.of(ctx)!.auction_details_description,
                 style:
                     TextStyle(fontSize: 11.5.sp, color: const Color(0xFF637A92)),
               ),
@@ -3075,9 +3114,13 @@ class _ProductDetailsState extends State<ProductDetails>
                         children: [
                           Expanded(
                               child: _infoTile(
-                                  'Starting bid', _formatPrice(_startingBid))),
+                                  AppLocalizations.of(ctx)!.starting_bid,
+                                  _formatPrice(_startingBid))),
                           SizedBox(width: 8.w),
-                          Expanded(child: _infoTile('Bidders', '$_totalBids')),
+                          Expanded(
+                              child: _infoTile(
+                                  AppLocalizations.of(ctx)!.bidders,
+                                  '$_totalBids')),
                         ],
                       ),
                       SizedBox(height: 8.h),
@@ -3085,11 +3128,13 @@ class _ProductDetailsState extends State<ProductDetails>
                         children: [
                           Expanded(
                               child: _infoTile(
-                                  'Highest bidder', _highestBidder)),
+                                  AppLocalizations.of(ctx)!.highest_bidder,
+                                  _highestBidder)),
                           SizedBox(width: 8.w),
                           Expanded(
                               child: _infoTile(
-                                  'Next bid', _formatPrice(_minNextBidNow))),
+                                  AppLocalizations.of(ctx)!.next_bid,
+                                  _formatPrice(_minNextBidNow))),
                         ],
                       ),
                       SizedBox(height: 12.h),
@@ -3103,7 +3148,7 @@ class _ProductDetailsState extends State<ProductDetails>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Product description',
+                              AppLocalizations.of(ctx)!.product_description_ucf,
                               style: TextStyle(
                                   fontSize: 12.5.sp,
                                   fontWeight: FontWeight.w800),
@@ -3121,7 +3166,7 @@ class _ProductDetailsState extends State<ProductDetails>
                             ),
                             SizedBox(height: 8.h),
                             Text(
-                              'Materials, dimensions, condition, and exact package contents must be confirmed by the seller.',
+                              AppLocalizations.of(ctx)!.product_materials_note,
                               style: TextStyle(
                                   fontSize: 9.5.sp,
                                   color: const Color(0xFF637A92)),
@@ -3129,7 +3174,7 @@ class _ProductDetailsState extends State<ProductDetails>
                           ],
                         ),
                       ),
-                      if (_buyNow == 1 && _auctionStatus != "ended") ...[
+                      if (_buyNow == 1 && _auctionStatus == "live") ...[
                         SizedBox(height: 12.h),
                         _buildBuyNowCard(inModal: true),
                       ],
@@ -3534,6 +3579,8 @@ class _ProductDetailsState extends State<ProductDetails>
   void _showWinnerModalDialog() {
     if (_winnerData == null) return;
 
+    _playBell();
+
     if (is_logged_in.$ && _winnerData?.userId == _userInfo?.id) {
       _productRepository.sendWinnerNotification(
         _product?.id ?? 0,
@@ -3597,6 +3644,48 @@ class _ProductDetailsState extends State<ProductDetails>
                 style: TextStyle(fontSize: 11.5.sp, color: Colors.white70),
               ),
               SizedBox(height: 16.h),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  setState(() => _winnerModalShown = true);
+                  if (_payLink.isNotEmpty) {
+                    Navigator.push(
+                      ctx,
+                      MaterialPageRoute(
+                        builder: (_) => CommonWebviewScreen(
+                          url: _payLink,
+                          page_name: AppLocalizations.of(ctx)!.pay_for,
+                        ),
+                      ),
+                    );
+                  } else {
+                    Navigator.push(
+                      ctx,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            const ActivityPage(initialTabIndex: 1),
+                      ),
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30.r)),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                ),
+                child: Text(
+                  _payLink.isNotEmpty
+                      ? AppLocalizations.of(ctx)!.pay_receive
+                      : AppLocalizations.of(ctx)!.purchases_ucf,
+                  style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: MyTheme.accent_color),
+                ),
+              ),
+              SizedBox(height: 8.h),
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);

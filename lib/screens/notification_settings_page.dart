@@ -29,8 +29,9 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   // Notification settings - matching backend field names
   Map<String, bool> _notificationSettings = {
     // Bid Notifications
-    'new_bid_notification': true,
+    'new_bid_notification': false,
     'outbid_notification': true,
+    'auction_won_notification': true,
     
     // Referral Notifications
     'new_referral_notification': true,
@@ -39,10 +40,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     
     // Point Notifications
     'point_purchase_notification': true,
-    'point_deduction_notification': true,
+    'point_deduction_notification': false,
     
     // Chat Notifications
-    'new_chat_notification': true,
+    'new_chat_notification': false,
     
     // Product Notifications
     'new_product_notification': true,
@@ -54,6 +55,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   final Map<String, String> _displayNames = {
     'new_bid_notification': 'New Bid Notification',
     'outbid_notification': 'Outbid Notification',
+    'auction_won_notification': 'Auction Won Notification',
     'new_referral_notification': 'New Referral Notification',
     'earning_notification': 'Earning Notification',
     'withdrawal_notification': 'Withdrawal Notification',
@@ -200,6 +202,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     final localizedMap = {
       'new_bid': AppLocalizations.of(context)!.new_bid_notification,
       'outbid': AppLocalizations.of(context)!.outbid_notification,
+      'auction_won': AppLocalizations.of(context)!.auction_won_notification,
       'new_referral': AppLocalizations.of(context)!.new_referral_notification,
       'earning': AppLocalizations.of(context)!.earning_notification,
       'withdrawal': AppLocalizations.of(context)!.withdrawal_notification,

@@ -1579,7 +1579,11 @@
     "each_bid_costs": "Cada puja cuesta",
     "auction_activity_upper": "ACTIVIDAD DE LA SUBASTA",
     "unable_to_open_video_link": "No se puede abrir este enlace de video",
-    "retry_ucf": "Reintentar"
+    "retry_ucf": "Reintentar",
+    "auction_won_notification": "Notificación de subasta ganada",
+    "auction_details_description": "Detalles de la subasta, descripción del producto y compra directa.",
+    "bidders": "Pujadores",
+    "view_photos": "Ver fotos"
   
   
   }

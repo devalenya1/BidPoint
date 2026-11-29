@@ -1574,7 +1574,11 @@
   "each_bid_costs": "Each bid costs",
   "auction_activity_upper": "AUCTION ACTIVITY",
   "unable_to_open_video_link": "Unable to open this video link",
-  "retry_ucf": "Retry"
+  "retry_ucf": "Retry",
+  "auction_won_notification": "Auction Won Notification",
+  "auction_details_description": "Auction details, product description, and direct purchase.",
+  "bidders": "Bidders",
+  "view_photos": "View photos"
 
 
 }

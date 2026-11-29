@@ -274,6 +274,12 @@ class _ProductCardState extends State<ProductCard> {
 
   void _updateTimer() {
     final loc = AppLocalizations.of(context);
+
+    if (_auctionStatus == "upcoming") {
+      _handleStartCountdown();
+      return;
+    }
+
     if (_auctionStatus != "active") return;
 
     if (widget.auctionEndDate == null) {
@@ -301,12 +307,11 @@ class _ProductCardState extends State<ProductCard> {
       if (widget.auctionEndDate == "Upcoming") {
         if (mounted) {
           setState(() {
-            _timeLeft = loc?.upcoming_ucf ?? "Upcoming";
             _auctionStatus = "upcoming";
             _isTimerLoading = false;
           });
         }
-        _timer?.cancel();
+        _handleStartCountdown();
         return;
       }
       final parsed = int.tryParse(widget.auctionEndDate);
@@ -361,6 +366,66 @@ class _ProductCardState extends State<ProductCard> {
     if (mounted) {
       setState(() {
         _timeLeft = timeString;
+        _isTimerLoading = false;
+      });
+    }
+  }
+
+  void _handleStartCountdown() {
+    final loc = AppLocalizations.of(context);
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+    int? start;
+    final rawStart = widget.auctionStartDate;
+    if (rawStart is int) {
+      start = rawStart;
+    } else if (rawStart is String) {
+      start = int.tryParse(rawStart);
+    }
+
+    if (start == null || start <= 0) {
+      if (mounted) {
+        setState(() {
+          _timeLeft = loc?.starts_in ?? 'Starts in';
+          _isTimerLoading = false;
+        });
+      }
+      return;
+    }
+
+    final distance = start - now;
+    if (distance <= 0) {
+      if (mounted) {
+        setState(() => _auctionStatus = "active");
+      }
+      _updateTimer();
+      return;
+    }
+
+    final days = distance ~/ (24 * 3600);
+    final hours = (distance % (24 * 3600)) ~/ 3600;
+    final minutes = (distance % 3600) ~/ 60;
+    final seconds = distance % 60;
+
+    final dSuffix = loc?.day_short_ucf ?? "d";
+    final hSuffix = loc?.hour_short_ucf ?? "h";
+    final mSuffix = loc?.minute_short_ucf ?? "m";
+    final sSuffix = loc?.second_short_ucf ?? "s";
+
+    String value;
+    if (days > 0) {
+      value = "$days$dSuffix $hours$hSuffix";
+    } else if (hours > 0) {
+      value = "$hours$hSuffix $minutes$mSuffix";
+    } else if (minutes > 0) {
+      value = "$minutes$mSuffix $seconds$sSuffix";
+    } else {
+      value = "$seconds$sSuffix";
+    }
+
+    if (mounted) {
+      setState(() {
+        _timeLeft = '${loc?.starts_in ?? 'Starts in'} $value';
         _isTimerLoading = false;
       });
     }
@@ -669,7 +734,7 @@ class _ProductCardState extends State<ProductCard> {
       children: [
         Expanded(
           child: Text(
-            loc.starting_soon_ucf,
+            _isTimerLoading ? loc.starting_soon_ucf : _timeLeft,
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w900,
@@ -1063,7 +1128,9 @@ class _ProductCardState extends State<ProductCard> {
           borderRadius: BorderRadius.circular(5.r),
         ),
         child: Text(
-          loc.coming_soon_ucf,
+          _isTimerLoading ? loc.coming_soon_ucf : _timeLeft,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 7.sp,
             fontWeight: FontWeight.w900,

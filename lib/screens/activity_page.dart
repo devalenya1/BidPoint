@@ -645,7 +645,7 @@ class _ActivityPageState extends State<ActivityPage> with SingleTickerProviderSt
       case 2:
         return _endingSoonItems;
       case 3:
-        return _outbidWishlistItems;
+        return _recentlyEndedWishlistItems;
       default:
         return _wishlistItems;
     }
@@ -1081,7 +1081,7 @@ class _ActivityPageState extends State<ActivityPage> with SingleTickerProviderSt
       '${AppLocalizations.of(context)!.all_ucf} (${_wishlistItems.length})',
       '${AppLocalizations.of(context)!.live_ucf} (${_liveItems.length})',
       '${AppLocalizations.of(context)!.ending_soon_ucf} (${_endingSoonItems.length})',
-      '${AppLocalizations.of(context)!.outbid_ucf} (${_outbidWishlistItems.length})'
+      '${AppLocalizations.of(context)!.ended_ucf} (${_recentlyEndedWishlistItems.length})'
     ];
     
     return Container(
