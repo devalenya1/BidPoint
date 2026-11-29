@@ -1001,7 +1001,10 @@ class _RegistrationState extends State<Registration> {
             // OR Sign Up With (Divider)
             // ============================================
             Visibility(
-              visible: allow_google_login.$ || allow_facebook_login.$,
+              visible: allow_google_login.$ ||
+                  allow_facebook_login.$ ||
+                  allow_twitter_login.$ ||
+                  allow_apple_login.$,
               child: Row(
                 children: [
                   Expanded(
@@ -1044,7 +1047,7 @@ class _RegistrationState extends State<Registration> {
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6.w),
                     child: _buildSocialLoginButtonSideBySide(
-                      label: "Google",
+                      label: AppLocalizations.of(context)!.google_ucf,
                       iconPath: "assets/google_logo.png",
                       onTap: onPressedGoogleLogin,
                       isSmallScreen: isSmallScreen,
@@ -1057,31 +1060,31 @@ class _RegistrationState extends State<Registration> {
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6.w),
                     child: _buildSocialLoginButtonSideBySide(
-                      label: "Facebook",
+                      label: AppLocalizations.of(context)!.facebook_ucf,
                       iconPath: "assets/facebook_logo.png",
                       onTap: onPressedFacebookLogin,
                       isSmallScreen: isSmallScreen,
                     ),
                   ),
                 ),
-                // // Twitter Button
-                // Visibility(
-                //   visible: allow_twitter_login.$,
-                //   child: Padding(
-                //     padding: EdgeInsets.symmetric(horizontal: 6.w),
-                //     child: _buildSocialLoginButtonSideBySide(
-                //       label: "Twitter",
-                //       iconPath: "assets/twitter_logo.png",
-                //       onTap: onPressedTwitterLogin,
-                //       isSmallScreen: isSmallScreen,
-                //     ),
-                //   ),
-                // ),
+                // Twitter Button
+                Visibility(
+                  visible: allow_twitter_login.$,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6.w),
+                    child: _buildSocialLoginButtonSideBySide(
+                      label: AppLocalizations.of(context)!.twitter_ucf,
+                      iconPath: "assets/twitter_logo.png",
+                      onTap: onPressedTwitterLogin,
+                      isSmallScreen: isSmallScreen,
+                    ),
+                  ),
+                ),
               ],
             ),
             
             // Apple Login (iOS only) - Full width
-            if (Platform.isIOS)
+            if (Platform.isIOS && allow_apple_login.$)
               Padding(
                 padding: EdgeInsets.only(top: 12.h),
                 child: SizedBox(

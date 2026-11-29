@@ -26,7 +26,7 @@ class _IndexState extends State<Index> {
       AuthHelper().fetch_and_set();
     });
     AddonsHelper().setAddonsData();
-    BusinessSettingHelper().setBusinessSettingData();
+    await BusinessSettingHelper().setBusinessSettingData();
     await app_language.load();
     await app_mobile_language.load();
     await app_language_rtl.load();

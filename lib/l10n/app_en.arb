@@ -1578,7 +1578,8 @@
   "auction_won_notification": "Auction Won Notification",
   "auction_details_description": "Auction details, product description, and direct purchase.",
   "bidders": "Bidders",
-  "view_photos": "View photos"
+  "view_photos": "View photos",
+  "apple_ucf": "Apple"
 
 
 }

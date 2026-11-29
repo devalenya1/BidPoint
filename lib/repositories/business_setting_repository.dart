@@ -12,6 +12,7 @@ class BusinessSettingRepository {
       "facebook_login",
       "google_login",
       "twitter_login",
+      "apple_login",
       "pickup_point",
       "wallet_system",
       "email_verification",
