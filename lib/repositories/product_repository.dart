@@ -9,6 +9,7 @@ import 'package:active_ecommerce_flutter/helpers/system_config.dart';
 import 'package:active_ecommerce_flutter/repositories/api-request.dart';
 import '../data_model/variant_price_response.dart';
 import '../data_model/auction_models.dart';
+import '../data_model/hero_product.dart';
 import '../helpers/main_helpers.dart';
 import 'package:active_ecommerce_flutter/middlewares/banned_user.dart';
 import 'package:flutter/material.dart';
@@ -311,7 +312,27 @@ class ProductRepository {
   }
 
   // ============ AUCTION METHODS ============
-  
+
+  /// Featured product for the home hero. Returns `null` when the server has
+  /// nothing to feature, in which case the hero only shows the banners.
+  Future<HeroProduct?> getHeroProduct() async {
+    String url = "${AppConfig.BASE_URL}/home/hero-product";
+    final response = await ApiRequest.get(
+      url: url,
+      headers: {
+        "App-Language": app_language.$!,
+      },
+    );
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) return null;
+
+    final data = decoded['data'];
+    if (data is! Map) return null;
+
+    return HeroProduct.fromJson(Map<String, dynamic>.from(data));
+  }
+
   Future<ProductMiniResponse> getHotAuctions({int page = 1}) async {
     String url = "${AppConfig.BASE_URL}/products/hot-auctions?page=${page}";
     final response = await ApiRequest.get(

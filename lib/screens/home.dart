@@ -5,6 +5,7 @@ import 'package:active_ecommerce_flutter/app_config.dart';
 import 'package:active_ecommerce_flutter/custom/box_decorations.dart';
 import 'package:active_ecommerce_flutter/custom/toast_component.dart';
 import 'package:active_ecommerce_flutter/data_model/category_response.dart';
+import 'package:active_ecommerce_flutter/data_model/hero_product.dart';
 import 'package:active_ecommerce_flutter/helpers/shared_value_helper.dart';
 import 'package:active_ecommerce_flutter/helpers/shimmer_helper.dart';
 import 'package:active_ecommerce_flutter/my_theme.dart';
@@ -18,6 +19,8 @@ import 'package:active_ecommerce_flutter/screens/filter.dart';
 import 'package:active_ecommerce_flutter/screens/messenger_list.dart';
 import 'package:active_ecommerce_flutter/screens/notifications_page.dart';
 import 'package:active_ecommerce_flutter/screens/affiliate_page.dart';
+import 'package:active_ecommerce_flutter/screens/auction_products_details.dart';
+import 'package:active_ecommerce_flutter/screens/product_details.dart';
 import 'package:active_ecommerce_flutter/screens/common_webview_screen.dart';
 import 'package:active_ecommerce_flutter/services/pusher_service.dart';
 import 'package:active_ecommerce_flutter/ui_elements/product_card.dart';
@@ -585,6 +588,9 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
 
   Widget _buildHeroArt({required bool isMobile}) {
     final artHeight = isMobile ? 240.h : 360.h;
+    final heroProduct = homeData.heroProduct;
+    final hasSlides =
+        heroProduct != null || homeData.carouselImageList.isNotEmpty;
 
     return SizedBox(
       height: artHeight,
@@ -592,7 +598,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            child: homeData.carouselImageList.isEmpty
+            child: !hasSlides
                 ? const SizedBox.shrink()
                 : ShaderMask(
                     blendMode: BlendMode.dstIn,
@@ -630,27 +636,58 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                         enlargeCenterPage: false,
                         scrollDirection: Axis.horizontal,
                       ),
-                      items: homeData.carouselImageList.map((item) {
-                        return GestureDetector(
-                          onTap: () => _handleSliderTap(item.url),
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: artHeight,
-                            child:
-                                (item.photo != null && item.photo!.isNotEmpty)
-                                    ? Image.network(
-                                        item.photo!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            const SizedBox.shrink(),
-                                      )
-                                    : const SizedBox.shrink(),
+                      items: [
+                        // Latest featured product always opens the carousel,
+                        // like the website hero.
+                        if (heroProduct != null)
+                          GestureDetector(
+                            onTap: () => _openHeroProduct(heroProduct),
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: artHeight,
+                              child: (heroProduct.thumbnailImage != null &&
+                                      heroProduct.thumbnailImage!.isNotEmpty)
+                                  ? Image.network(
+                                      heroProduct.thumbnailImage!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          const SizedBox.shrink(),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
                           ),
-                        );
-                      }).toList(),
+                        ...homeData.carouselImageList.map((item) {
+                          return GestureDetector(
+                            onTap: () => _handleSliderTap(item.url),
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: artHeight,
+                              child:
+                                  (item.photo != null && item.photo!.isNotEmpty)
+                                      ? Image.network(
+                                          item.photo!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              const SizedBox.shrink(),
+                                        )
+                                      : const SizedBox.shrink(),
+                            ),
+                          );
+                        }),
+                      ],
                     ),
                   ),
           ),
+          if (heroProduct != null)
+            Positioned(
+              left: isMobile ? 10.w : 8.w,
+              bottom: 10.h,
+              child: _HeroProductPanel(
+                product: heroProduct,
+                isMobile: isMobile,
+                onTap: () => _openHeroProduct(heroProduct),
+              ),
+            ),
           if (!isMobile)
             Positioned(
               top: artHeight * 0.21,
@@ -661,6 +698,20 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  void _openHeroProduct(HeroProduct product) {
+    final slug = product.slug;
+    if (slug == null || slug.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => product.isAuction
+            ? AuctionProductsDetails(slug: slug)
+            : ProductDetails(slug: slug),
       ),
     );
   }
@@ -3269,6 +3320,276 @@ class _BpUtilityHeaderState extends State<_BpUtilityHeader> {
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF143957),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// HERO FEATURED PRODUCT PANEL
+// Mirrors the website hero: status pill, live countdown, product
+// name, price and a CTA that opens the auction detail screen.
+// ═══════════════════════════════════════════════════════════
+class _HeroProductPanel extends StatefulWidget {
+  const _HeroProductPanel({
+    Key? key,
+    required this.product,
+    required this.isMobile,
+    required this.onTap,
+  }) : super(key: key);
+
+  final HeroProduct product;
+  final bool isMobile;
+  final VoidCallback onTap;
+
+  @override
+  State<_HeroProductPanel> createState() => _HeroProductPanelState();
+}
+
+class _HeroProductPanelState extends State<_HeroProductPanel> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroProductPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product.id != widget.product.id ||
+        oldWidget.product.auctionStartDate != widget.product.auctionStartDate ||
+        oldWidget.product.auctionEndDate != widget.product.auctionEndDate) {
+      _timer?.cancel();
+      _startTimer();
+    }
+  }
+
+  void _startTimer() {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Target timestamp of the current countdown (start for upcoming
+  /// auctions, end for live ones). Zero when there is nothing to count.
+  int get _target {
+    final product = widget.product;
+    if (!product.isAuction) return 0;
+
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+    if (product.isUpcoming) {
+      return product.auctionStartDate > now ? product.auctionStartDate : 0;
+    }
+
+    return product.auctionEndDate > now ? product.auctionEndDate : 0;
+  }
+
+  String _formatCountdown(int seconds) {
+    final days = seconds ~/ 86400;
+    final hours = (seconds % 86400) ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    final secs = seconds % 60;
+    final two = (int value) => value.toString().padLeft(2, '0');
+
+    if (days > 0) return '${days}d ${two(hours)}:${two(minutes)}';
+    return '${two(hours)}:${two(minutes)}:${two(secs)}';
+  }
+
+  String? get _statusLabel {
+    final loc = AppLocalizations.of(context);
+    final product = widget.product;
+
+    if (!product.isAuction) return loc?.bp_hero_featured ?? 'Featured';
+
+    switch (product.heroStatus) {
+      case 'upcoming':
+        return loc?.bp_hero_upcoming ?? 'Upcoming';
+      case 'ending':
+        return loc?.bp_hero_ending_soon ?? 'Ending soon';
+      case 'hot':
+      case 'live':
+        return loc?.bp_hero_live_auction ?? 'Live auction';
+      default:
+        return loc?.bp_hero_featured ?? 'Featured';
+    }
+  }
+
+  Color get _statusColor {
+    switch (widget.product.heroStatus) {
+      case 'upcoming':
+        return const Color(0xFFffd479);
+      case 'hot':
+      case 'live':
+        return const Color(0xFF74e4da);
+      case 'ending':
+        return const Color(0xFFff9290);
+      default:
+        return const Color(0xFFa9c9ff);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final product = widget.product;
+    final target = _target;
+    final remaining =
+        target > 0 ? math.max(0, target - DateTime.now().millisecondsSinceEpoch ~/ 1000) : 0;
+
+    final priceText = (product.priceFormatted != null &&
+            product.priceFormatted!.isNotEmpty)
+        ? product.priceFormatted!
+        : '\$${product.price.toStringAsFixed(2)}';
+
+    final retailText = product.retailValueFormatted ?? '';
+    final isEnded = product.heroStatus == 'ended';
+
+    final priceCaption = (!product.isAuction || isEnded)
+        ? (loc?.price_ucf ?? 'Price')
+        : product.isUpcoming
+            ? (loc?.bp_hero_starting_bid ?? 'Starting bid')
+            : (loc?.bp_hero_current_bid ?? 'Current bid');
+
+    final ctaLabel = (!product.isAuction || isEnded)
+        ? (loc?.view_product_ucf ?? 'View Product')
+        : product.isLive
+            ? (loc?.bid_now ?? 'Bid Now')
+            : (loc?.bp_hero_view_auction ?? 'View auction');
+
+    final countdownLabel = product.isUpcoming
+        ? (loc?.starts_in ?? 'Starts in')
+        : (loc?.bp_hero_ends_in ?? 'Ends in');
+
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: Container(
+        width: widget.isMobile ? 190 : 215,
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.isMobile ? 10.w : 12.w,
+          vertical: 10.h,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xE6072437),
+          border: Border.all(color: const Color(0xFF45627b)),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0b2037),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _statusLabel ?? '',
+                style: TextStyle(
+                  fontSize: widget.isMobile ? 8.sp : 9.sp,
+                  fontWeight: FontWeight.w800,
+                  color: _statusColor,
+                ),
+              ),
+            ),
+            if (target > 0) ...[
+              SizedBox(height: 6.h),
+              Row(
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: widget.isMobile ? 13.sp : 14.sp,
+                    color: const Color(0xFFff9290),
+                  ),
+                  SizedBox(width: 4.w),
+                  Flexible(
+                    child: Text(
+                      '$countdownLabel ${_formatCountdown(remaining)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: widget.isMobile ? 9.sp : 10.sp,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFff9290),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            SizedBox(height: 6.h),
+            Text(
+              product.name ?? '',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: widget.isMobile ? 10.sp : 11.sp,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                height: 1.25,
+              ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              priceText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: widget.isMobile ? 16.sp : 18.sp,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              priceCaption.toUpperCase(),
+              style: TextStyle(
+                fontSize: widget.isMobile ? 7.sp : 8.sp,
+                letterSpacing: 0.6,
+                color: const Color(0xFFa0b6c8),
+              ),
+            ),
+            if (retailText.isNotEmpty) ...[
+              SizedBox(height: 2.h),
+              Text(
+                retailText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: widget.isMobile ? 9.sp : 10.sp,
+                  color: const Color(0xFFa0b6c8),
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+            ],
+            SizedBox(height: 8.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 6.h),
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFF4d7187)),
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Text(
+                ctaLabel,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: widget.isMobile ? 9.sp : 10.sp,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFFc5e7ed),
+                ),
               ),
             ),
           ],

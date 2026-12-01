@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:active_ecommerce_flutter/data_model/slider_response.dart';
+import 'package:active_ecommerce_flutter/data_model/hero_product.dart';
 import 'package:active_ecommerce_flutter/repositories/category_repository.dart';
 import 'package:active_ecommerce_flutter/repositories/flash_deal_repository.dart';
 import 'package:active_ecommerce_flutter/repositories/product_repository.dart';
@@ -51,6 +52,14 @@ class HomePresenter extends ChangeNotifier {
   bool isCarouselInitial = true;
   bool isBannerOneInitial = true;
   bool isBannerTwoInitial = true;
+
+  // ============================================================
+  // HERO FEATURED PRODUCT
+  // Latest hot auction, else ending soon, else upcoming, else newest
+  // product. Null keeps the hero demo state.
+  // ============================================================
+
+  HeroProduct? heroProduct;
 
   // ============================================================
   // FEATURED CATEGORIES
@@ -198,6 +207,7 @@ class HomePresenter extends ChangeNotifier {
     fetchBannerOneImages();
     fetchBannerTwoImages();
     fetchFeaturedCategories();
+    fetchHeroProduct();
 
     // Independent category section.
     fetchCategorySectionProducts(
@@ -470,6 +480,23 @@ class HomePresenter extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Error fetching flash deal: $e');
+    }
+  }
+
+  // ============================================================
+  // HERO FEATURED PRODUCT
+  // Mirrors the website priority: latest hot auction, else ending
+  // soon, else latest upcoming auction, else newest product.
+  // ============================================================
+
+  Future<void> fetchHeroProduct() async {
+    try {
+      final product = await _productRepository.getHeroProduct();
+
+      heroProduct = product;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error fetching hero product: $e');
     }
   }
 
@@ -765,6 +792,7 @@ class HomePresenter extends ChangeNotifier {
     bannerOneImageList.clear();
     bannerTwoImageList.clear();
     featuredCategoryList.clear();
+    heroProduct = null;
 
     isCarouselInitial = true;
     isBannerOneInitial = true;
