@@ -223,47 +223,45 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   }
 
   void _handleSliderTap(String? url) {
-    if (url == null || url.isEmpty) return;
-    var cleanUrl = url.split(AppConfig.DOMAIN_PATH).last ?? "";
-    if (cleanUrl.isEmpty) cleanUrl = url;
+    final link = url?.trim();
+    if (link == null || link.isEmpty) return;
+    final reference = Uri.tryParse(link);
+    if (reference == null) return;
 
-    if (cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://')) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              CommonWebviewScreen(page_name: 'Slider', url: cleanUrl),
-        ),
-      );
-    } else {
-      if (cleanUrl.contains('/product/') ||
-          cleanUrl.contains('/category/') ||
-          cleanUrl.contains('/auction/')) {
-        try {
-          GoRouter.of(context).go(cleanUrl);
-        } catch (e) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CommonWebviewScreen(page_name: 'Slider', url: url),
-            ),
-          );
-        }
-      } else {
-        String fullUrl = url;
-        if (!fullUrl.startsWith('http://') &&
-            !fullUrl.startsWith('https://')) {
-          fullUrl = AppConfig.RAW_BASE_URL + url;
-        }
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                CommonWebviewScreen(page_name: 'Slider', url: fullUrl),
-          ),
-        );
+    final store = Uri.parse(AppConfig.RAW_BASE_URL);
+    final destination = store.resolveUri(reference);
+    if (destination.host.isEmpty ||
+        (destination.scheme != 'http' && destination.scheme != 'https')) {
+      return;
+    }
+
+    final isStore = destination.host == store.host ||
+        destination.host == 'www.${store.host}';
+    final segments = destination.pathSegments;
+    const appRoutes = {'product', 'auction-product', 'category'};
+    if (isStore &&
+        !destination.hasPort &&
+        segments.length == 2 &&
+        appRoutes.contains(segments.first)) {
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        final query = destination.hasQuery ? '?${destination.query}' : '';
+        final fragment =
+            destination.hasFragment ? '#${destination.fragment}' : '';
+        router.go('${destination.path}$query$fragment');
+        return;
       }
     }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CommonWebviewScreen(
+          page_name: 'Slider',
+          url: destination.toString(),
+        ),
+      ),
+    );
   }
 
   // ═══════════════════════════════════════════════════════════
