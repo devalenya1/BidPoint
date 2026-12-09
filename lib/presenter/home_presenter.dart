@@ -46,6 +46,7 @@ class HomePresenter extends ChangeNotifier {
   // ============================================================
 
   List<AIZSlider> carouselImageList = [];
+  String? homeVideoUrl;
   List<AIZSlider> bannerOneImageList = [];
   List bannerTwoImageList = [];
 
@@ -60,6 +61,7 @@ class HomePresenter extends ChangeNotifier {
   // ============================================================
 
   HeroProduct? heroProduct;
+  int _heroProductRequestId = 0;
 
   // ============================================================
   // FEATURED CATEGORIES
@@ -202,12 +204,12 @@ class HomePresenter extends ChangeNotifier {
   // FETCH ALL HOMEPAGE DATA
   // ============================================================
 
-  void fetchAll() {
+  Future<void> fetchAll() {
     fetchCarouselImages();
     fetchBannerOneImages();
     fetchBannerTwoImages();
     fetchFeaturedCategories();
-    fetchHeroProduct();
+    final heroLoad = fetchHeroProduct();
 
     // Independent category section.
     fetchCategorySectionProducts(
@@ -226,6 +228,7 @@ class HomePresenter extends ChangeNotifier {
     fetchAllAuctions();
     fetchTodayDealData();
     fetchFlashDealData();
+    return heroLoad;
   }
 
   // ============================================================
@@ -490,8 +493,10 @@ class HomePresenter extends ChangeNotifier {
   // ============================================================
 
   Future<void> fetchHeroProduct() async {
+    final requestId = ++_heroProductRequestId;
     try {
       final product = await _productRepository.getHeroProduct();
+      if (requestId != _heroProductRequestId) return;
 
       heroProduct = product;
       notifyListeners();
@@ -507,6 +512,7 @@ class HomePresenter extends ChangeNotifier {
   Future<void> fetchCarouselImages() async {
     try {
       final response = await SlidersRepository().getSliders();
+      homeVideoUrl = response.videoUrl;
 
       carouselImageList
         ..clear()
@@ -792,7 +798,6 @@ class HomePresenter extends ChangeNotifier {
     bannerOneImageList.clear();
     bannerTwoImageList.clear();
     featuredCategoryList.clear();
-    heroProduct = null;
 
     isCarouselInitial = true;
     isBannerOneInitial = true;
@@ -814,7 +819,7 @@ class HomePresenter extends ChangeNotifier {
 
   Future<void> onRefresh() async {
     reset();
-    fetchAll();
+    await fetchAll();
   }
 
   // ============================================================
@@ -1093,6 +1098,7 @@ class HomePresenter extends ChangeNotifier {
   @override
   void dispose() {
     // Do not call notifyListeners() from dispose().
+    _heroProductRequestId++;
     // Only dispose the animation if it was initialized.
     try {
       pirated_logo_controller.dispose();

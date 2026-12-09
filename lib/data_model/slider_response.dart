@@ -13,22 +13,26 @@ class SliderResponse {
     this.sliders,
     this.success,
     this.status,
+    this.videoUrl,
   });
 
   List<AIZSlider>? sliders;
   bool? success;
   int? status;
+  final String? videoUrl;
 
   factory SliderResponse.fromJson(Map<String, dynamic> json) => SliderResponse(
     sliders: List<AIZSlider>.from(json["data"].map((x) => AIZSlider.fromJson(x))),
     success: json["success"],
     status: json["status"],
+    videoUrl: json['video_url']?.toString(),
   );
 
   Map<String, dynamic> toJson() => {
     "data": List<dynamic>.from(sliders!.map((x) => x.toJson())),
     "success": success,
     "status": status,
+    if (videoUrl != null) 'video_url': videoUrl,
   };
 }
 

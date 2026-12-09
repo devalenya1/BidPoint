@@ -22,9 +22,10 @@ import 'package:active_ecommerce_flutter/screens/affiliate_page.dart';
 import 'package:active_ecommerce_flutter/screens/auction_products_details.dart';
 import 'package:active_ecommerce_flutter/screens/product_details.dart';
 import 'package:active_ecommerce_flutter/screens/common_webview_screen.dart';
+import 'package:active_ecommerce_flutter/screens/registration.dart';
 import 'package:active_ecommerce_flutter/services/pusher_service.dart';
+import 'package:active_ecommerce_flutter/ui_elements/home_hero.dart';
 import 'package:active_ecommerce_flutter/ui_elements/product_card.dart';
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:active_ecommerce_flutter/screens/login.dart';
@@ -372,333 +373,22 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   }
 
   // ═══════════════════════════════════════════════════════════
-  // HERO (unchanged — already matched)
+  // HERO
   // ═══════════════════════════════════════════════════════════
   Widget buildBidPointsHeroSection() {
-    return LayoutBuilder(builder: (context, constraints) {
-      final isMobile = constraints.maxWidth < 700;
-
-      return Container(
-        width: double.infinity,
-        margin: EdgeInsets.only(bottom: 9.h),
-        decoration: BoxDecoration(
-          gradient: const RadialGradient(
-            center: Alignment(0.58, -0.16),
-            radius: 1.2,
-            colors: [
-              Color(0xFF155e81),
-              Color(0xFF0c355c),
-              Color(0xFF071c35),
-            ],
-            stops: [0.0, 0.38, 0.80],
-          ),
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(isMobile ? 22.r : 27.r),
-            bottomRight: Radius.circular(isMobile ? 22.r : 27.r),
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1613395b),
-              blurRadius: 38,
-              offset: Offset(0, 19),
-            ),
-          ],
+    return BidPointsHomeHero(
+      product: homeData.heroProduct,
+      banners: homeData.carouselImageList,
+      isLoggedIn: is_logged_in.$,
+      onPrimaryAction: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => is_logged_in.$ ? AllProducts() : Registration(),
         ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1380),
-            child: isMobile
-                ? _buildHeroMobileContent()
-                : _buildHeroDesktopContent(),
-          ),
-        ),
-      );
-    });
-  }
-
-  Widget _buildHeroDesktopContent() {
-    return Container(
-      constraints: BoxConstraints(minHeight: 400.h),
-      padding: EdgeInsets.symmetric(horizontal: 28.w),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(flex: 47, child: _buildHeroCopy(isMobile: false)),
-          Expanded(flex: 53, child: _buildHeroArt(isMobile: false)),
-        ],
       ),
-    );
-  }
-
-  Widget _buildHeroMobileContent() {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 15.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeroCopy(isMobile: true),
-          _buildHeroArt(isMobile: true),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroCopy({required bool isMobile}) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final double headlineSize = isMobile
-        ? (screenWidth * 0.07).clamp(28.0, 46.0)
-        : (screenWidth * 0.043).clamp(34.0, 62.0);
-    final headlineStyle = TextStyle(
-      fontSize: headlineSize,
-      fontWeight: FontWeight.w900,
-      height: 1.09,
-      letterSpacing: -headlineSize * 0.045,
-      color: Colors.white,
-    );
-
-    return Padding(
-      padding: isMobile
-          ? EdgeInsets.fromLTRB(5.w, 24.h, 14.w, 5.h)
-          : EdgeInsets.fromLTRB(0, 28.h, 22.w, 38.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            AppLocalizations.of(context)!.bp_hero_eyebrow,
-            style: TextStyle(
-              color: const Color(0xFF72eadc),
-              fontSize: isMobile ? 11.sp : 12.sp,
-              fontWeight: FontWeight.w900,
-              letterSpacing: isMobile ? 2 : 2.5,
-              height: 1,
-            ),
-          ),
-          SizedBox(height: 12.h),
-          Text(AppLocalizations.of(context)!.bp_hero_line1,
-              style: headlineStyle),
-          Text(
-            '${AppLocalizations.of(context)!.bp_hero_letter_a} ',
-            style: headlineStyle,
-          ),
-          ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [
-                Color(0xFF5ee7e1),
-                Color(0xFF19d3be),
-                Color(0xFF75b8ff),
-              ],
-            ).createShader(bounds),
-            child: Text(
-              AppLocalizations.of(context)!.bp_hero_line2,
-              style: headlineStyle.copyWith(color: Colors.white),
-            ),
-          ),
-          SizedBox(height: 14.h),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Text(
-              AppLocalizations.of(context)!.bp_hero_description,
-              style: TextStyle(
-                fontSize: isMobile ? 12.sp : 14.sp,
-                color: const Color(0xFFd4e7f7),
-                height: 1.6,
-              ),
-            ),
-          ),
-          SizedBox(height: 18.h),
-          GestureDetector(
-            onTap: _openBidPointsVideo,
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 14.w : 22.w,
-                vertical: isMobile ? 10.h : 12.h,
-              ),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment(-0.9, -0.4),
-                  end: Alignment(0.9, 0.4),
-                  colors: [Color(0xFF22d5b6), Color(0xFF33b9ec)],
-                ),
-                borderRadius: BorderRadius.circular(35.r),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x3F03bfa1),
-                    blurRadius: 24,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Text(
-                AppLocalizations.of(context)!.bp_hero_video_cta,
-                style: TextStyle(
-                  color: const Color(0xFF07304d),
-                  fontWeight: FontWeight.w900,
-                  fontSize: isMobile ? 10.sp : 11.sp,
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: 22.h),
-          _buildHeroTrustRow(isMobile: isMobile),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroTrustRow({required bool isMobile}) {
-    final items = <List<String>>[
-      ['🏆', AppLocalizations.of(context)!.bp_trust_authentic],
-      ['♢', AppLocalizations.of(context)!.bp_trust_secure_payments],
-      ['🚚', AppLocalizations.of(context)!.bp_trust_shipping],
-    ];
-
-    return Wrap(
-      spacing: isMobile ? 10.w : 22.w,
-      runSpacing: 6.h,
-      children: items.map((item) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              item[0],
-              style: TextStyle(
-                color: const Color(0xFFffcc38),
-                fontSize: isMobile ? 15.sp : 18.sp,
-                height: 1,
-              ),
-            ),
-            SizedBox(width: 6.w),
-            Text(
-              item[1],
-              style: TextStyle(
-                fontSize: isMobile ? 9.sp : 10.sp,
-                color: const Color(0xFFe5f1fc),
-                height: 1.2,
-              ),
-            ),
-          ],
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildHeroArt({required bool isMobile}) {
-    final artHeight = isMobile ? 240.h : 360.h;
-    final heroProduct = homeData.heroProduct;
-    final hasSlides =
-        heroProduct != null || homeData.carouselImageList.isNotEmpty;
-
-    return SizedBox(
-      height: artHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: !hasSlides
-                ? const SizedBox.shrink()
-                : ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (bounds) {
-                      if (isMobile) {
-                        return const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black,
-                            Colors.black,
-                            Colors.transparent,
-                          ],
-                          stops: [0.0, 0.13, 0.80, 1.0],
-                        ).createShader(bounds);
-                      }
-                      return const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [Colors.transparent, Colors.black],
-                        stops: [0.0, 0.20],
-                      ).createShader(bounds);
-                    },
-                    child: CarouselSlider(
-                      options: CarouselOptions(
-                        height: artHeight,
-                        viewportFraction: 1,
-                        autoPlay: true,
-                        autoPlayInterval: const Duration(seconds: 5),
-                        autoPlayAnimationDuration:
-                            const Duration(milliseconds: 1000),
-                        autoPlayCurve: Curves.easeInExpo,
-                        enableInfiniteScroll: true,
-                        enlargeCenterPage: false,
-                        scrollDirection: Axis.horizontal,
-                      ),
-                      items: [
-                        // Latest featured product always opens the carousel,
-                        // like the website hero.
-                        if (heroProduct != null)
-                          GestureDetector(
-                            onTap: () => _openHeroProduct(heroProduct),
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: artHeight,
-                              child: (heroProduct.thumbnailImage != null &&
-                                      heroProduct.thumbnailImage!.isNotEmpty)
-                                  ? Image.network(
-                                      heroProduct.thumbnailImage!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) =>
-                                          const SizedBox.shrink(),
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                          ),
-                        ...homeData.carouselImageList.map((item) {
-                          return GestureDetector(
-                            onTap: () => _handleSliderTap(item.url),
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: artHeight,
-                              child:
-                                  (item.photo != null && item.photo!.isNotEmpty)
-                                      ? Image.network(
-                                          item.photo!,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              const SizedBox.shrink(),
-                                        )
-                                      : const SizedBox.shrink(),
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-          ),
-          if (heroProduct != null)
-            Positioned(
-              left: isMobile ? 10.w : 8.w,
-              bottom: 10.h,
-              child: _HeroProductPanel(
-                product: heroProduct,
-                isMobile: isMobile,
-                onTap: () => _openHeroProduct(heroProduct),
-              ),
-            ),
-          if (!isMobile)
-            Positioned(
-              top: artHeight * 0.21,
-              right: 3.w,
-              child: Transform.rotate(
-                angle: -3 * math.pi / 180,
-                child: _buildHeroSticker(),
-              ),
-            ),
-        ],
-      ),
+      onVideo: _openBidPointsVideo,
+      onProductTap: _openHeroProduct,
+      onBannerTap: _handleSliderTap,
     );
   }
 
@@ -716,46 +406,9 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildHeroSticker() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: const Color(0xEC073457),
-        border: Border.all(color: const Color(0xFF20d8c0), width: 2),
-        borderRadius: BorderRadius.circular(13.r),
-        boxShadow: const [
-          BoxShadow(color: Color(0x550be7cc), blurRadius: 20),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            AppLocalizations.of(context)!.bp_sticker_top,
-            style: TextStyle(
-              color: const Color(0xFFe3fcff),
-              fontSize: 8.sp,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          SizedBox(height: 3.h),
-          Text(
-            AppLocalizations.of(context)!.bp_sticker_main,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFF71f8e3),
-              fontWeight: FontWeight.w900,
-              fontSize: 13.sp,
-              height: 1.15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String? _findBidPointsVideoUrl() {
+    final configuredUrl = homeData.homeVideoUrl?.trim();
+    if (configuredUrl != null && configuredUrl.isNotEmpty) return configuredUrl;
     for (final slider in homeData.carouselImageList) {
       final videoUrl = slider.video_url?.trim();
       if (videoUrl != null && videoUrl.isNotEmpty) return videoUrl;
@@ -813,9 +466,13 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
 
   void _openBidPointsVideo() {
     final rawUrl = _findBidPointsVideoUrl();
-    final youtubeUri = rawUrl == null ? null : _youtubeWatchUri(rawUrl);
+    final uri = rawUrl == null
+        ? null
+        : _youtubeWatchUri(rawUrl) ?? Uri.tryParse(rawUrl);
 
-    if (youtubeUri == null) {
+    if (uri == null ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
       ToastComponent.showInfo(
         AppLocalizations.of(context)!.no_video_available_ucf,
       );
@@ -827,7 +484,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       MaterialPageRoute(
         builder: (_) => CommonWebviewScreen(
           page_name: AppLocalizations.of(context)!.bp_video_title,
-          url: youtubeUri.toString(),
+          url: uri.toString(),
         ),
       ),
     );
@@ -3320,276 +2977,6 @@ class _BpUtilityHeaderState extends State<_BpUtilityHeader> {
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF143957),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════
-// HERO FEATURED PRODUCT PANEL
-// Mirrors the website hero: status pill, live countdown, product
-// name, price and a CTA that opens the auction detail screen.
-// ═══════════════════════════════════════════════════════════
-class _HeroProductPanel extends StatefulWidget {
-  const _HeroProductPanel({
-    Key? key,
-    required this.product,
-    required this.isMobile,
-    required this.onTap,
-  }) : super(key: key);
-
-  final HeroProduct product;
-  final bool isMobile;
-  final VoidCallback onTap;
-
-  @override
-  State<_HeroProductPanel> createState() => _HeroProductPanelState();
-}
-
-class _HeroProductPanelState extends State<_HeroProductPanel> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _startTimer();
-  }
-
-  @override
-  void didUpdateWidget(covariant _HeroProductPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.product.id != widget.product.id ||
-        oldWidget.product.auctionStartDate != widget.product.auctionStartDate ||
-        oldWidget.product.auctionEndDate != widget.product.auctionEndDate) {
-      _timer?.cancel();
-      _startTimer();
-    }
-  }
-
-  void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  /// Target timestamp of the current countdown (start for upcoming
-  /// auctions, end for live ones). Zero when there is nothing to count.
-  int get _target {
-    final product = widget.product;
-    if (!product.isAuction) return 0;
-
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-
-    if (product.isUpcoming) {
-      return product.auctionStartDate > now ? product.auctionStartDate : 0;
-    }
-
-    return product.auctionEndDate > now ? product.auctionEndDate : 0;
-  }
-
-  String _formatCountdown(int seconds) {
-    final days = seconds ~/ 86400;
-    final hours = (seconds % 86400) ~/ 3600;
-    final minutes = (seconds % 3600) ~/ 60;
-    final secs = seconds % 60;
-    final two = (int value) => value.toString().padLeft(2, '0');
-
-    if (days > 0) return '${days}d ${two(hours)}:${two(minutes)}';
-    return '${two(hours)}:${two(minutes)}:${two(secs)}';
-  }
-
-  String? get _statusLabel {
-    final loc = AppLocalizations.of(context);
-    final product = widget.product;
-
-    if (!product.isAuction) return loc?.bp_hero_featured ?? 'Featured';
-
-    switch (product.heroStatus) {
-      case 'upcoming':
-        return loc?.bp_hero_upcoming ?? 'Upcoming';
-      case 'ending':
-        return loc?.bp_hero_ending_soon ?? 'Ending soon';
-      case 'hot':
-      case 'live':
-        return loc?.bp_hero_live_auction ?? 'Live auction';
-      default:
-        return loc?.bp_hero_featured ?? 'Featured';
-    }
-  }
-
-  Color get _statusColor {
-    switch (widget.product.heroStatus) {
-      case 'upcoming':
-        return const Color(0xFFffd479);
-      case 'hot':
-      case 'live':
-        return const Color(0xFF74e4da);
-      case 'ending':
-        return const Color(0xFFff9290);
-      default:
-        return const Color(0xFFa9c9ff);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context);
-    final product = widget.product;
-    final target = _target;
-    final remaining =
-        target > 0 ? math.max(0, target - DateTime.now().millisecondsSinceEpoch ~/ 1000) : 0;
-
-    final priceText = (product.priceFormatted != null &&
-            product.priceFormatted!.isNotEmpty)
-        ? product.priceFormatted!
-        : '\$${product.price.toStringAsFixed(2)}';
-
-    final retailText = product.retailValueFormatted ?? '';
-    final isEnded = product.heroStatus == 'ended';
-
-    final priceCaption = (!product.isAuction || isEnded)
-        ? (loc?.price_ucf ?? 'Price')
-        : product.isUpcoming
-            ? (loc?.bp_hero_starting_bid ?? 'Starting bid')
-            : (loc?.bp_hero_current_bid ?? 'Current bid');
-
-    final ctaLabel = (!product.isAuction || isEnded)
-        ? (loc?.view_product_ucf ?? 'View Product')
-        : product.isLive
-            ? (loc?.bid_now ?? 'Bid Now')
-            : (loc?.bp_hero_view_auction ?? 'View auction');
-
-    final countdownLabel = product.isUpcoming
-        ? (loc?.starts_in ?? 'Starts in')
-        : (loc?.bp_hero_ends_in ?? 'Ends in');
-
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: Container(
-        width: widget.isMobile ? 190 : 215,
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.isMobile ? 10.w : 12.w,
-          vertical: 10.h,
-        ),
-        decoration: BoxDecoration(
-          color: const Color(0xE6072437),
-          border: Border.all(color: const Color(0xFF45627b)),
-          borderRadius: BorderRadius.circular(14.r),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0b2037),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                _statusLabel ?? '',
-                style: TextStyle(
-                  fontSize: widget.isMobile ? 8.sp : 9.sp,
-                  fontWeight: FontWeight.w800,
-                  color: _statusColor,
-                ),
-              ),
-            ),
-            if (target > 0) ...[
-              SizedBox(height: 6.h),
-              Row(
-                children: [
-                  Icon(
-                    Icons.timer_outlined,
-                    size: widget.isMobile ? 13.sp : 14.sp,
-                    color: const Color(0xFFff9290),
-                  ),
-                  SizedBox(width: 4.w),
-                  Flexible(
-                    child: Text(
-                      '$countdownLabel ${_formatCountdown(remaining)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: widget.isMobile ? 9.sp : 10.sp,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFFff9290),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            SizedBox(height: 6.h),
-            Text(
-              product.name ?? '',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: widget.isMobile ? 10.sp : 11.sp,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                height: 1.25,
-              ),
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              priceText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: widget.isMobile ? 16.sp : 18.sp,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-            Text(
-              priceCaption.toUpperCase(),
-              style: TextStyle(
-                fontSize: widget.isMobile ? 7.sp : 8.sp,
-                letterSpacing: 0.6,
-                color: const Color(0xFFa0b6c8),
-              ),
-            ),
-            if (retailText.isNotEmpty) ...[
-              SizedBox(height: 2.h),
-              Text(
-                retailText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: widget.isMobile ? 9.sp : 10.sp,
-                  color: const Color(0xFFa0b6c8),
-                  decoration: TextDecoration.lineThrough,
-                ),
-              ),
-            ],
-            SizedBox(height: 8.h),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: 6.h),
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF4d7187)),
-                borderRadius: BorderRadius.circular(8.r),
-              ),
-              child: Text(
-                ctaLabel,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: widget.isMobile ? 9.sp : 10.sp,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFc5e7ed),
-                ),
               ),
             ),
           ],

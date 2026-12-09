@@ -314,7 +314,7 @@ class ProductRepository {
   // ============ AUCTION METHODS ============
 
   /// Featured product for the home hero. Returns `null` when the server has
-  /// nothing to feature, in which case the hero only shows the banners.
+  /// nothing to feature, in which case the hero shows the demo auction.
   Future<HeroProduct?> getHeroProduct() async {
     String url = "${AppConfig.BASE_URL}/home/hero-product";
     final response = await ApiRequest.get(
@@ -324,13 +324,21 @@ class ProductRepository {
       },
     );
 
+    if (response.statusCode != 200) {
+      throw StateError('Home hero request failed (${response.statusCode})');
+    }
+
     final decoded = jsonDecode(response.body);
-    if (decoded is! Map) return null;
-
+    if (decoded is! Map<String, dynamic> || decoded['success'] != true) {
+      throw const FormatException('Invalid home hero response');
+    }
     final data = decoded['data'];
-    if (data is! Map) return null;
+    if (data == null) return null;
 
-    return HeroProduct.fromJson(Map<String, dynamic>.from(data));
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Invalid home hero product');
+    }
+    return HeroProduct.fromJson(data);
   }
 
   Future<ProductMiniResponse> getHotAuctions({int page = 1}) async {

@@ -3,22 +3,19 @@
 /// Returned by `GET /api/v2/home/hero-product`, which picks the product with
 /// the same priority as the website: latest hot auction, else ending soon,
 /// else latest upcoming auction, else newest product. `null` means the hero
-/// has no product to show (the website then falls back to its demo auction).
+/// has no product to show and the hero runs the demo auction.
 class HeroProduct {
-  HeroProduct({
+  const HeroProduct({
     this.id,
     this.slug,
     this.name,
     this.thumbnailImage,
     this.auctionStartDate = 0,
     this.auctionEndDate = 0,
-    this.heroStatus,
-    this.isLive = false,
-    this.isUpcoming = false,
     this.priceFormatted,
+    this.currentBidFormatted,
     this.retailValueFormatted,
     this.price = 0,
-    this.pointPerBid = 0,
     this.isAuction = false,
   });
 
@@ -31,17 +28,12 @@ class HeroProduct {
   final int auctionStartDate;
   final int auctionEndDate;
 
-  /// One of: hot, ending, upcoming, ended, product.
-  final String? heroStatus;
-  final bool isLive;
-  final bool isUpcoming;
-
   /// Already formatted with the store currency on the server.
   final String? priceFormatted;
+  final String? currentBidFormatted;
   final String? retailValueFormatted;
 
   final double price;
-  final int pointPerBid;
   final bool isAuction;
 
   static int _toInt(dynamic value) {
@@ -62,13 +54,10 @@ class HeroProduct {
         thumbnailImage: json['thumbnail_image']?.toString(),
         auctionStartDate: _toInt(json['auction_start_date']),
         auctionEndDate: _toInt(json['auction_end_date']),
-        heroStatus: json['hero_status']?.toString(),
-        isLive: json['is_live'] == true,
-        isUpcoming: json['is_upcoming'] == true,
         priceFormatted: json['price_formatted']?.toString(),
+        currentBidFormatted: json['current_bid_formatted']?.toString(),
         retailValueFormatted: json['retail_value_formatted']?.toString(),
         price: _toDouble(json['main_price']),
-        pointPerBid: _toInt(json['point_per_bid']),
         isAuction: _toInt(json['auction_product']) == 1,
       );
 }
